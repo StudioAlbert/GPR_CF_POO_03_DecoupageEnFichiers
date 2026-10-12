@@ -1,11 +1,10 @@
-# Le donjon — companion GPR-CF-POO-03
+# Découpage en fichiers — companion GPR-CF-POO-03
 
 Une étape par point du cours, une target par étape.
 
 | Étape | Ce qu'elle montre |
 |---|---|
-| `01_donjon_monolithe` | le point de départ : un jeu de donjon **entièrement dans un seul `main.cc`** de près de 300 lignes. Il marche, il est juste illisible — et c'est le sujet. |
-| `02_forward_declaration` | deux classes qui se référencent : l'inclusion circulaire, et la déclaration anticipée qui la coupe. |
+| `01_forward_declaration` | deux classes qui se connaissent mutuellement : l'inclusion circulaire, et la déclaration anticipée qui la coupe. |
 
 ## Compiler et lancer
 
@@ -14,38 +13,38 @@ cmake -S . -B build
 cmake --build build
 ```
 
-Puis `build/01_donjon_monolithe/01_donjon_monolithe.exe`.
+Puis `build/01_forward_declaration/01_forward_declaration.exe`.
 
-Commandes du jeu : `z s q d` pour se déplacer, `a` pour attaquer, `j` pour lire le journal,
-`x` pour sortir.
+## Voir le problème, puis la sortie
 
-## Les quatre concepts à séparer
+`include/arme.h` porte les deux versions, l'une commentée :
 
-`01_donjon_monolithe/main.cc` est découpé par des bandeaux de commentaires. Chacun devient un duo
-de fichiers.
+```cpp
+// Probleme : inclusion circulaire -- decommenter pour voir l'erreur.
+// #include "joueur.h"
 
-| Concept | Ce qu'il porte | Dépend de |
-|---|---|---|
-| `Vector2` | une position, `Ajouter`, `Identiques`, `EnTexte` | rien |
-| `Journal` | la liste des événements, et son affichage | rien |
-| `Entite` | nom, vie, dégâts, position — le joueur et les monstres | `Vector2` |
-| `Salle` | nom, description, position, le monstre qui s'y trouve | `Vector2`, `Entite` |
+// Solution : une declaration anticipee suffit, Arme ne stocke qu'un pointeur.
+class Joueur;
+```
 
-La dernière colonne donne l'ordre : `Vector2` et `Journal` d'abord, ils n'ont besoin de
-personne.
+Commenter l'annonce **et** décommenter le `#include` — les deux, sinon l'annonce
+suffit encore et le projet compile. Recompiler, puis **lire l'erreur** :
 
-## Ce qu'on vérifiera
+```text
+arme.h(18): error C2143: erreur de syntaxe: absence de ';' avant '*'
+```
 
-- **le jeu se comporte exactement pareil** après le découpage qu'avant ;
-- une **garde** en première ligne de chaque `.h` ;
-- dans chaque en-tête, seulement ce que la **déclaration** exige — `<vector>` n'a rien à
-  faire dans `vector2.h` ;
-- chaque `.cc` déclaré dans le `CMakeLists.txt`, et aucun `.h`.
+`joueur.h` a besoin d'`arme.h`, puisqu'il garde une `Arme` par valeur et qu'il
+lui faut sa taille. `arme.h`, de son côté, inclut `joueur.h`. Qui que ce soit qui
+arrive le premier, la garde de l'autre casse la boucle — et celui qui est lu en
+second n'a jamais vu la déclaration dont il a besoin.
 
-## Attention
+L'annonce `class Joueur;` suffit parce qu'`Arme` ne garde qu'un **pointeur** : sa
+taille est connue sans connaître le type. Elle ne suffirait ni pour un attribut
+par valeur, ni pour appeler une méthode de `Joueur` — l'essayer et lire ce que
+dit le compilateur fait partie de l'exercice.
 
-`main.cc` ne contient **aucune** garde d'inclusion aujourd'hui, et c'est normal : un `.cc`
-n'est jamais inclus par personne. Les gardes sont pour les en-têtes que vous allez créer.
+## Conventions
 
-Conventions : voir `01 courses/companion projects/CLAUDE.md` et la skill `programmation-cpp`
-— en-têtes en `.h` dans `include/`, implémentations en `.cc` dans `src/`.
+En-têtes `.h` dans `include/`, implémentations `.cc` dans `src/` : voir
+`01 courses/companion projects/CLAUDE.md` et la skill `programmation-cpp`.

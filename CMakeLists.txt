@@ -5,5 +5,4 @@ set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
-add_subdirectory(01_donjon_monolithe)
-add_subdirectory(02_forward_declaration)
+add_subdirectory(01_forward_declaration)
